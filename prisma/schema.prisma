@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organisation {
+  id             String   @id @default(cuid())
+  clerkOrgId     String   @unique
+  nom            String
+  secteur        String?
+  employes       String?
+  itComplexite   String?  @default("modere")
+  transferts     String?  @default("non")
+  caAnnuel       Int?     @default(2000000)
+  budget         Int?     @default(100000)
+  delaiMois      Int?     @default(12)
+  employesDispos Int?     @default(3)
+
+  hasJuriste    Boolean @default(false)
+  hasTI         Boolean @default(false)
+  hasRH         Boolean @default(false)
+  hasCompliance Boolean @default(false)
+  hasDirection  Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  membres     Membre[]
+  diagnostics Diagnostic[]
+  taches      TacheStatut[]
+  incidents   Incident[]
+  efvps       EFVP[]
+  chatHistory ChatMessage[]
+  gapAnalyses GapAnalyse[]
+  frameworks  FrameworkOrg[]
+}
+
+model FrameworkOrg {
+  id          String   @id @default(cuid())
+  orgId       String
+  framework   String   // "loi25" | "iso27001" | "les_deux"
+  actif       Boolean  @default(true)
+  activatedAt DateTime @default(now())
+
+  org Organisation @relation(fields: [orgId], references: [id])
+
+  @@unique([orgId, framework])
+}
+
+model Membre {
+  id          String   @id @default(cuid())
+  clerkUserId String
+  orgId       String
+  role        RoleType @default(VIEWER)
+  nom         String?
+  email       String?
+  createdAt   DateTime @default(now())
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+
+  @@unique([clerkUserId, orgId])
+}
+
+enum RoleType {
+  OWNER
+  ADMIN
+  JURIDIQUE
+  IT
+  RH
+  VIEWER
+}
+
+model Diagnostic {
+  id        String   @id @default(cuid())
+  orgId     String
+  version   Int      @default(1)
+  score     Int      @default(0)
+  reponses  Json
+  mfacteur  Float    @default(1.0)
+  createdAt DateTime @default(now())
+  createdBy String
+  notes     String?
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+}
+
+model TacheStatut {
+  id           String      @id @default(cuid())
+  orgId        String
+  tacheId      Int
+  statut       StatutTache @default(A_FAIRE)
+  responsable  String?
+  dateEcheance DateTime?
+  dateComplete DateTime?
+  note         String?
+  preuve       String?
+  framework    String[]    @default(["loi25"])
+  updatedAt    DateTime    @updatedAt
+  updatedBy    String?
+
+  organisation Organisation     @relation(fields: [orgId], references: [id])
+  historique   TacheHistorique[]
+
+  @@unique([orgId, tacheId])
+}
+
+enum StatutTache {
+  A_FAIRE
+  EN_COURS
+  COMPLETE
+  NON_APPLICABLE
+}
+
+model TacheHistorique {
+  id          String      @id @default(cuid())
+  tacheStatId String
+  ancien      StatutTache
+  nouveau     StatutTache
+  changedBy   String
+  changedAt   DateTime    @default(now())
+  note        String?
+
+  tacheStatut TacheStatut @relation(fields: [tacheStatId], references: [id])
+}
+
+model Incident {
+  id                 String    @id @default(cuid())
+  orgId              String
+  dateDecouverte     DateTime
+  dateIncident       DateTime?
+  nature             String[]
+  description        String
+  systemes           String?
+  categoriesDonnees  String[]
+  nbPersonnes        Int?
+  profilPersonnes    String?
+  niveauRisque       String    @default("faible")
+  prejudiceAprehende String?
+  mesuresImm         String?
+  mesuresPrev        String?
+  personnesAvisees   Boolean   @default(false)
+  dateAvisPersonnes  DateTime?
+  caiNotifiee        Boolean   @default(false)
+  dateCaiNotif       DateTime?
+  statut             String    @default("ouvert")
+  createdAt          DateTime  @default(now())
+  createdBy          String
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+}
+
+model EFVP {
+  id                 String    @id @default(cuid())
+  orgId              String
+  projet             String
+  dateDebut          DateTime
+  dateFin            DateTime?
+  risquesIdentifies  String?
+  mesuresAttenuation String?
+  residuRisque       String    @default("faible")
+  approbationPRP     Boolean   @default(false)
+  dateApprobation    DateTime?
+  statut             String    @default("en_cours")
+  createdAt          DateTime  @default(now())
+  createdBy          String
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  orgId     String
+  role      String
+  content   String
+  sources   String[]
+  createdAt DateTime @default(now())
+  createdBy String
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+}
+
+model GapAnalyse {
+  id            String   @id @default(cuid())
+  orgId         String
+  scoreAuMoment Int
+  contenu       String
+  diagnosticId  String?
+  createdAt     DateTime @default(now())
+  createdBy     String
+
+  organisation Organisation @relation(fields: [orgId], references: [id])
+}
