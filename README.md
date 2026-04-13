@@ -36,11 +36,13 @@ L'application est disponible sur [http://localhost:3000](http://localhost:3000).
 ## Tests
 
 ```bash
-npm test
+npm test              # Vitest — 44 tests unitaires
+npm run test:coverage # Rapport de couverture (v8)
 ```
 
 > Les tests unitaires couvrent le moteur d'estimation paramétrique (`src/lib/calcul.ts`) :
 > facteurs d'ajustement, formule de durée, sélection de mode, ordonnancement RCPSP.
+> Couverture : 93 % des lignes.
 
 ## Structure du projet
 
@@ -80,6 +82,9 @@ prisma/
   schema.prisma          # Schéma de base de données PostgreSQL
 docs/
   schema-description.md  # Description détaillée du schéma Prisma
+  calcul-explique.md     # Module de calcul commenté en français
+  methodologie.md        # Résumé de la méthode d'estimation
+  README-technique.md    # Documentation technique complète
 ```
 
 ## Variables d'environnement
